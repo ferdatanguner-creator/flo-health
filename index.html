@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<!-- saved from url=(0243)file:///Users/ferdatanguner/Library/Application%20Support/Claude/local-agent-mode-sessions/97fd2856-3cb5-428e-a048-874c8b342a31/b8462c9e-c015-4e99-b63a-d82d16bbd4bd/local_a7b64013-106d-4dc8-a6e6-9089687dbc2a/outputs/flo-health-index-FIXED.html -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flo Health — Amplitude Demo</title>
+<style>
+  :root{
+    /* Flo Health brand palette: deep plum/violet primary + signature coral-pink accent
+       (based on Flo's known app/marketing branding — swap these two hex values if you
+       have Flo's exact brand-guide codes, the rest of the file references them by name) */
+    --teal:#3D1E68;
+    --teal-dark:#2A1348;
+    --pink:#FF5C8A;
+    --pink-light:#FFE1EC;
+    --ink:#1F2430;
+    --muted:#7A8290;
+    --bg:#F6F5F9;
+    --card:#FFFFFF;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;padding:0;min-height:100%;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:linear-gradient(160deg,#f0eefc,#fbe9f0);
+    display:flex;align-items:flex-start;justify-content:center;
+    overflow-y:auto;
+  }
+  /* .stage is scaled down (not cropped) by JS on short viewports so the top of the
+     phone (notch/status bar) is never pushed off-screen — see fitToViewport() below. */
+  .stage{padding:24px 16px 32px;display:flex;flex-direction:column;align-items:center;gap:14px;transform-origin:top center;}
+  .stage-label{color:var(--muted);font-size:13px;letter-spacing:.04em;}
+
+  .phone{
+    width:375px;height:812px;
+    background:var(--bg);
+    border-radius:44px;
+    border:10px solid #14161c;
+    box-shadow:0 30px 60px rgba(20,22,28,.35), inset 0 0 0 2px rgba(255,255,255,.04);
+    overflow:hidden;position:relative;
+  }
+  .statusbar{
+    height:44px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 22px;font-size:13px;font-weight:600;color:var(--ink);
+    background:transparent;position:relative;z-index:5;
+  }
+  .notch{
+    position:absolute;top:0;left:50%;transform:translateX(-50%);
+    width:150px;height:26px;background:#14161c;border-radius:0 0 18px 18px;z-index:6;
+  }
+  .screen{
+    position:absolute;top:44px;left:0;right:0;bottom:70px;
+    overflow-y:auto;padding:20px;
+    opacity:0;pointer-events:none;transform:translateY(8px);
+    transition:opacity .25s ease, transform .25s ease;
+  }
+  .screen.active{opacity:1;pointer-events:auto;transform:translateY(0);}
+
+  .navbar{
+    position:absolute;left:0;right:0;bottom:0;height:70px;
+    background:var(--card);border-top:1px solid #ece9f2;
+    display:flex;align-items:center;justify-content:space-around;
+    padding-bottom:8px;z-index:5;
+  }
+  .navitem{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--muted);font-size:11px;cursor:pointer;}
+  .navitem.active{color:var(--teal-dark);font-weight:700;}
+  .navdot{width:22px;height:22px;border-radius:7px;background:#ece9f2;}
+  .navitem.active .navdot{background:var(--teal);}
+
+  h1.title{font-size:26px;margin:6px 0 4px;color:var(--ink);}
+  p.subtitle{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 20px;}
+
+  .btn{
+    width:100%;padding:15px;border:none;border-radius:14px;
+    font-size:15px;font-weight:700;cursor:pointer;transition:transform .1s ease, opacity .1s ease;
+  }
+  .btn:active{transform:scale(.98);}
+  .btn-primary{background:var(--teal);color:#fff;}
+  .btn-primary:hover{background:var(--teal-dark);}
+  .btn-outline{background:transparent;color:var(--teal-dark);border:1.5px solid var(--teal);}
+  .btn-ghost{background:transparent;color:var(--muted);font-weight:600;}
+  .btn-pink{background:var(--pink);color:#fff;}
+
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;}
+  .field input, .field select{
+    width:100%;padding:13px;border-radius:12px;border:1.5px solid #e4e1ee;
+    font-size:14px;background:#fff;color:var(--ink);
+  }
+
+  .card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 4px 18px rgba(31,36,48,.05);}
+  .chip{display:inline-block;padding:8px 14px;border-radius:20px;border:1.5px solid #e4e1ee;font-size:13px;color:var(--ink);margin:4px 6px 4px 0;cursor:pointer;}
+  .chip.selected{background:var(--pink-light);border-color:var(--pink);color:#c2447a;font-weight:700;}
+
+  .logo{font-size:34px;font-weight:800;color:var(--teal-dark);}
+  .logo .dot{color:var(--pink);}
+
+  .insight-card{background:linear-gradient(135deg,var(--teal),#6C4AB6);color:#fff;border-radius:18px;padding:20px;margin-bottom:16px;}
+  .insight-card .num{font-size:32px;font-weight:800;}
+  .insight-card .lbl{font-size:13px;opacity:.9;margin-top:2px;}
+
+  .plan{border:1.5px solid #e4e1ee;border-radius:14px;padding:14px 16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;}
+  .plan.highlight{border-color:var(--pink);background:var(--pink-light);}
+  .plan .name{font-weight:700;color:var(--ink);font-size:14px;}
+  .plan .price{font-size:13px;color:var(--muted);}
+
+  .modal-backdrop{
+    position:absolute;inset:0;background:rgba(20,22,28,.5);z-index:20;
+    display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .2s ease;
+  }
+  .modal-backdrop.active{opacity:1;pointer-events:auto;}
+  .modal{
+    background:#fff;width:100%;border-radius:24px 24px 0 0;padding:26px 22px 30px;
+    transform:translateY(100%);transition:transform .25s ease;
+  }
+  .modal-backdrop.active .modal{transform:translateY(0);}
+  .modal .badge{display:inline-block;background:var(--pink);color:#fff;font-size:11px;font-weight:800;padding:4px 10px;border-radius:20px;margin-bottom:10px;letter-spacing:.03em;}
+
+  .article{display:flex;gap:12px;padding:12px;border-radius:14px;background:#fff;margin-bottom:10px;box-shadow:0 4px 14px rgba(31,36,48,.05);cursor:pointer;}
+  .article .thumb{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,var(--pink),#ffb0c9);flex-shrink:0;}
+  .article .meta{font-size:12px;color:var(--muted);margin-top:2px;}
+  .article .headline{font-size:14px;font-weight:700;color:var(--ink);}
+
+  .banner{background:linear-gradient(135deg,#2c2f3a,#1a1c24);color:#fff;border-radius:16px;padding:16px;margin-top:6px;cursor:pointer;}
+  .banner .tag{font-size:11px;color:#ffd76b;font-weight:800;letter-spacing:.04em;}
+  .banner .msg{font-size:14px;margin-top:4px;font-weight:600;}
+
+  .console{
+    margin-top:18px;width:375px;max-height:170px;overflow-y:auto;
+    background:#14161c;color:#8be9c1;font-family:ui-monospace,Menlo,Consolas,monospace;
+    font-size:11px;border-radius:12px;padding:12px 14px;line-height:1.6;
+  }
+  .console .row{color:#e2e2ea;}
+  .console .row b{color:#8be9c1;}
+
+  /* Persistent Home control — always on top (z-index 15 > navbar's 5), visible on
+     every screen including splash/signup/profile where the tab bar is hidden, so
+     there's always one click back to the main "Today" screen. */
+  .home-indicator{
+    position:absolute;left:50%;bottom:8px;transform:translateX(-50%);
+    width:126px;height:5px;border-radius:3px;background:rgba(20,22,28,.35);
+    z-index:15;cursor:pointer;transition:background .15s ease;
+  }
+  .home-indicator:hover{background:rgba(20,22,28,.6);}
+  .home-fab{
+    margin-top:2px;border:none;background:var(--card);color:var(--teal-dark);
+    font-weight:700;font-size:12px;padding:8px 16px;border-radius:20px;cursor:pointer;
+    box-shadow:0 4px 14px rgba(31,36,48,.12);display:flex;align-items:center;gap:6px;
+  }
+  .home-fab:active{transform:scale(.97);}
+
+  /* Demo director panel — lives outside the phone frame. Lets the presenter (not the
+     simulated end-user) steer the story live: whether checkout hits a payment error, and
+     one-click triggers for Amplitude's native Rage Click / Dead Click autocapture signals. */
+  .demo-controls{
+    width:375px;background:var(--card);border-radius:14px;padding:14px 16px;
+    box-shadow:0 4px 18px rgba(31,36,48,.08);margin-top:4px;
+  }
+  .demo-controls-label{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.04em;margin-bottom:10px;text-transform:uppercase;}
+  .demo-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
+  .demo-row:last-child{margin-bottom:0;}
+  .demo-row .demo-q{font-size:13px;color:var(--ink);flex:1 1 auto;min-width:150px;}
+  .toggle-btn{
+    border:1.5px solid #e4e1ee;background:#fff;color:var(--muted);font-weight:700;
+    font-size:12px;padding:7px 14px;border-radius:16px;cursor:pointer;
+  }
+  .toggle-btn.active{background:#d64545;border-color:#d64545;color:#fff;}
+  .toggle-btn#err-no.active{background:var(--teal);border-color:var(--teal);}
+  .btn-sim{
+    flex:1 1 auto;border:none;border-radius:12px;padding:11px 10px;font-size:12px;font-weight:700;
+    cursor:pointer;color:#fff;
+  }
+  .btn-sim.rage{background:#d64545;}
+  .btn-sim.dead{background:#5b5f6b;}
+  .btn-sim:active{transform:scale(.97);}
+</style>
+<script src="./Flo Health — Amplitude Demo_files/d3a4ce1768bff5b2101e5b70da3b5c7d.js"></script><script src="./Flo Health — Amplitude Demo_files/d3a4ce1768bff5b2101e5b70da3b5c7d.async.js" async="" type="text/javascript"></script>
+<script src="./Flo Health — Amplitude Demo_files/d3a4ce1768bff5b2101e5b70da3b5c7d.engagement.js"></script>
+<script src="./Flo Health — Amplitude Demo_files/experiment.umd.js"></script>
+<style>#engagement-wrapper *,
+#engagement-wrapper *:before,
+#engagement-wrapper *:after,
+.engagement-card-portal-container *,
+.engagement-card-portal-container *:before,
+.engagement-card-portal-container *:after,
+.engagement-nudge-modal *,
+.engagement-nudge-modal *:before,
+.engagement-nudge-modal *:after,
+.engagement-nudge-modal-mock *,
+.engagement-nudge-modal-mock *:before,
+.engagement-nudge-modal-mock *:after {
+  box-sizing: border-box;
+}
+
+.engagement-modal > .rc-dialog > .rc-dialog-content {
+  background-color: transparent;
+}
+
+.rc-dialog.amplitude-engagement-modal-body {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.engagement-tooltip {
+  z-index: 2147483647 !important; /*make the tooltip the highest possible z index*/
+}
+
+/*** Hack: Hide this because it's less flexible (classnames can't be changes)
+    Instead we only show its children, by translating its children ***/
+.engagement-modal > .rc-dialog > .rc-dialog-content > .rc-dialog-header {
+  max-height: 0px !important;
+  padding: 0px !important;
+}
+
+.engagement-modal > .rc-dialog {
+  left: 0px;
+  transition: left 0.3s;
+}
+
+.engagement-modal > .rc-dialog > .rc-dialog-content > .rc-dialog-body {
+  position: relative !important;
+}
+
+/* TestMode inline engagement */
+.engagement-modal-inline.rc-dialog-wrap {
+  position: relative;
+  height: 100%;
+}
+
+[id^='engagement-toast-container'] {
+  inset: 16px;
+  @media (max-width: 400px) {
+    inset: 8px;
+  }
+}
+
+[id^='engagement-toast-responsive-inner-div'] {
+  @media (max-width: 400px) {
+    width: 100%;
+  }
+}
+
+[id^='engagement-container'] > div {
+  height: 100%;
+}
+
+#engagement-home > .rc-dialog-root {
+  height: 100%;
+}
+
+#engagement-wrapper .rc-header-guidance {
+  background: rgba(174, 177, 221, 1) !important;
+  filter: brightness(135%);
+  border-radius: 2px 2px 0px 0px !important;
+  border-bottom: 0px !important;
+  padding: 8px 30px 2px 30px !important;
+  margin: 0px 10px 0px 10px;
+  box-shadow: rgba(0, 0, 0, 0.15) 0px 3px 10px !important;
+  font-weight: 400;
+  text-align: center;
+}
+
+@keyframes fontbulger {
+  0% {
+    font-size: 10px;
+  }
+  30% {
+    font-size: 15px;
+  }
+  100% {
+    font-size: 12px;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: top left;
+  }
+  100% {
+    background-position: top right;
+  }
+}
+
+.engagement-category-collapse {
+  transform: scale(1, -1);
+  transition: 0.3s ease-in;
+  cursor: pointer;
+}
+
+.engagement-category-expand {
+  transition: 0.3s ease-in;
+  cursor: pointer;
+}
+
+/* Nudges - modal */
+
+.engagement-nudge-modal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2147483644 !important;
+}
+
+.engagement-nudge-modal-mock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 0;
+  transition: margin-right cubic-bezier(0.78, 0.14, 0.15, 0.86) 0.3s;
+  z-index: 2147483644 !important;
+}
+
+/* Nudges - media */
+
+.engagement-help-doc-title::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, transparent 66.67%, gray 93.08%);
+  content: '';
+}
+
+/* Recorder */
+#engagement-recorder-mask {
+  background: transparent;
+}
+</style><style>/*** Guidance banner styling and animation ***/
+@keyframes example {
+  from {
+    transform: translateY(0px);
+  }
+  to {
+    transform: translateY(-30px);
+  }
+}
+
+.rc-header-guidance {
+  animation: example 0.5s;
+  animation-fill-mode: forwards;
+}
+
+/*** engagement entry animation ***/
+/*** We can't do exit animation because rc-dialog makes display: none ***/
+@keyframes onEntry {
+  0% {
+    opacity: 0.3;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.engagement-opened {
+  animation: onEntry 0.1s;
+  animation-fill-mode: forwards;
+}
+
+@keyframes onSelect {
+  0% {
+    transform: translate3d(0px, 0px, 0px);
+  }
+  50% {
+    transform: translate3d(0px, 0px, -0.5px);
+  }
+  100% {
+    transform: translate3d(0px, 0px, 0px);
+  }
+}
+
+.engagement-selected {
+  animation: onSelect 0.4s;
+}
+
+@keyframes ScaleEntry {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.engagement-scale-entry-animation {
+  animation: ScaleEntry 0.3s;
+  animation-fill-mode: forwards;
+}
+
+@keyframes onEntry {
+  0% {
+    opacity: 0.3;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.engagement-shortcut-tooltip {
+  opacity: 0;
+  animation: tagEntry 0.2s;
+  animation-delay: 0.5s;
+  animation-fill-mode: forwards;
+}
+
+@keyframes tagExit {
+  from {
+    transform: scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+
+.engagement-shortcut-tooltip-remove {
+  animation: tagExit 0.2s;
+  animation-fill-mode: forwards;
+}
+
+.engagement-shortcut-tooltip,
+.engagement-shortcut-tooltip-remove {
+  z-index: 99999999;
+  position: absolute;
+  padding: 8px 12px;
+  background-color: rgba(0, 0, 0, 0.8);
+  font-family: proxima-nova, sans-serif;
+  color: rgba(255, 255, 255, 0.6);
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.engagement-shortcut-tooltip-tag {
+  margin-left: 10px;
+  padding: 2px 5px;
+  border-radius: 2px;
+  background-color: grey;
+}
+
+#engagement-launcher {
+  animation: 0.25s ease-out scaleIn;
+}
+
+@keyframes scaleIn {
+  0% {
+    transform: scale(0.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes growFromBottom {
+  0% {
+    transform: scale(1, 0.3);
+  }
+
+  100% {
+    transform: scale(1, 1);
+  }
+}
+</style><style>.rc-dialog {
+  position: relative;
+  width: auto;
+  margin: 10px;
+}
+.rc-dialog-wrap {
+  position: fixed;
+  overflow: auto;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1050;
+  -webkit-overflow-scrolling: touch;
+  outline: 0;
+}
+.rc-dialog-title {
+  margin: 0;
+  font-size: 14px;
+  line-height: 21px;
+  font-weight: bold;
+}
+.rc-dialog-content {
+  position: relative;
+  background-color: #ffffff;
+  border: none;
+  border-radius: 6px 6px;
+  background-clip: padding-box;
+}
+.rc-dialog-close {
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  font-size: 21px;
+  position: absolute;
+  right: 20px;
+  top: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: #000;
+  text-shadow: 0 1px 0 #fff;
+  filter: alpha(opacity=20);
+  opacity: 0.2;
+  text-decoration: none;
+}
+.rc-dialog-close:disabled {
+  pointer-events: none;
+}
+.rc-dialog-close-x:after {
+  content: '×';
+}
+.rc-dialog-close:hover {
+  opacity: 1;
+  filter: alpha(opacity=100);
+  text-decoration: none;
+}
+.rc-dialog-header {
+  padding: 13px 20px 14px 20px;
+  border-radius: 5px 5px 0 0;
+  background: #fff;
+  color: #666;
+  border-bottom: 1px solid #e9e9e9;
+}
+.rc-dialog-body {
+  padding: 20px;
+}
+.rc-dialog-footer {
+  border-top: 1px solid #e9e9e9;
+  padding: 10px 20px;
+  text-align: right;
+  border-radius: 0 0 5px 5px;
+}
+.rc-dialog-zoom-enter,
+.rc-dialog-zoom-appear {
+  opacity: 0;
+  animation-duration: 0.3s;
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(0.08, 0.82, 0.17, 1);
+  animation-play-state: paused;
+}
+.rc-dialog-zoom-leave {
+  animation-duration: 0.3s;
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(0.6, 0.04, 0.98, 0.34);
+  animation-play-state: paused;
+}
+.rc-dialog-zoom-enter.rc-dialog-zoom-enter-active,
+.rc-dialog-zoom-appear.rc-dialog-zoom-appear-active {
+  animation-name: rcDialogZoomIn;
+  animation-play-state: running;
+}
+.rc-dialog-zoom-leave.rc-dialog-zoom-leave-active {
+  animation-name: rcDialogZoomOut;
+  animation-play-state: running;
+}
+@keyframes rcDialogZoomIn {
+  0% {
+    opacity: 0;
+    transform: scale(0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1, 1);
+  }
+}
+@keyframes rcDialogZoomOut {
+  0% {
+    transform: scale(1, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0, 0);
+  }
+}
+@media (min-width: 768px) {
+  .rc-dialog {
+    width: 600px;
+    margin: 30px auto;
+  }
+}
+.rc-dialog-mask {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  bottom: 0;
+  background-color: #373737;
+  background-color: rgba(55, 55, 55, 0.6);
+  height: 100%;
+  filter: alpha(opacity=50);
+  z-index: 1050;
+}
+.rc-dialog-mask-hidden {
+  display: none;
+}
+.rc-dialog-fade-enter,
+.rc-dialog-fade-appear {
+  opacity: 0;
+  animation-duration: 0.3s;
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(0.55, 0, 0.55, 0.2);
+  animation-play-state: paused;
+}
+.rc-dialog-fade-leave {
+  animation-duration: 0.3s;
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(0.55, 0, 0.55, 0.2);
+  animation-play-state: paused;
+}
+.rc-dialog-fade-enter.rc-dialog-fade-enter-active,
+.rc-dialog-fade-appear.rc-dialog-fade-appear-active {
+  animation-name: rcDialogFadeIn;
+  animation-play-state: running;
+}
+.rc-dialog-fade-leave.rc-dialog-fade-leave-active {
+  animation-name: rcDialogFadeOut;
+  animation-play-state: running;
+}
+@keyframes rcDialogFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes rcDialogFadeOut {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+</style><style>/*
+ * Chrome for the hosted-survey renderer (SurveyRunner / StepView / SurveyEndState).
+ * Mirrors the classes in @gs/link-survey's index.css so the same components look identical
+ * whether they run in the standalone hosted app or the dashboard "hosted" preview.
+ *
+ * NOTE: this is a copy of the reusable subset of link-survey/src/index.css. If the two drift,
+ * hoist these rules into a single shared stylesheet both packages import. (POC scope: duplicated.)
+ */
+
+/* Full-bleed page layer. Sits inside the themed root so it can read theme vars; the page
+   background is the theme's secondary surface — a built-in offset of the card's primary
+   background (gray-on-white in light mode, the card lifts above it in dark). */
+.link-survey-page {
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: 2rem 0;
+  background: var(--background-secondary, #fafafa);
+}
+
+.link-survey-app {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 2rem;
+  font-family: var(--font-font-family, inherit);
+}
+
+/* Shared card chrome for every full-width state: the survey steps and the completion screen
+   all sit in the same card. */
+.survey-card {
+  background: var(--background-primary, #fff);
+  border-radius: 8px;
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.05),
+    0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+/* Centered terminal states (completion / dismissal). */
+.survey-card--centered {
+  padding: 2rem 1.5rem;
+  text-align: center;
+}
+
+.survey-end__icon {
+  display: block;
+  margin: 0 auto;
+}
+
+/* Dismissed end state: muted outline glyph, distinct from the accent-filled completion mark. */
+.survey-end__icon--dismissed {
+  color: var(--content-secondary, #707070);
+}
+
+.step-view {
+  padding: 1.5rem;
+}
+
+/* Title + markdown body grouped like the nudge's title block: a tight 2px between them, with
+   the group separated from the inputs by the theme's standardized gap. */
+.step-view__header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: var(--layout-gap);
+}
+
+.step-view__title {
+  margin: 0;
+  font-size: 1.125rem;
+  /* Match the themed body text below it; without this the title inherits body's static black
+     and goes unreadable on a dark themed background. */
+  color: var(--content-primary, #1a1a1a);
+}
+
+.step-view__blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.step-view__nav {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Counter sits on the left; the button group is pushed to the right (mirrors the SDK's classic
+   footer layout) and stays right-aligned even when no counter shows. */
+.step-view__step-counter {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #888;
+}
+
+/* Mirrors the SDK's classic action bar: the button group fills the width left of the counter
+   (flex: 1) and right-aligns its buttons. */
+.step-view__nav-buttons {
+  display: flex;
+  gap: 0.75rem;
+  flex: 1;
+  justify-content: flex-end;
+}
+</style><script src="./Flo Health — Amplitude Demo_files/plugin-session-replay-browser-1.32.1-min.js.gz" integrity="sha384-hWmXGSUzyw8M7w4rJJlIFGzPeQ65AgJf1YvcH6h4TZPbl20L+aSsZmLLdaPw+J7m" crossorigin="anonymous"></script><script src="./Flo Health — Amplitude Demo_files/analytics-browser-2.42.4-min.js.gz" integrity="sha384-lKBFu+lrE+l3rHaNqttqd3e3ga1kwCKyeO1JiVVq2NlrrkHTdt8SobN3bqqLSKSw" crossorigin="anonymous"></script><script src="./Flo Health — Amplitude Demo_files/index.js" id="engagement-sdk-bundle" type="module"></script><style>#engagement-wrapper *,
+#engagement-wrapper *:before,
+#engagement-wrapper *:after,
+.engagement-card-portal-container *,
+.engagement-card-portal-container *:before,
+.engagement-card-portal-container *:after,
+.engagement-nudge-modal *,
+.engagement-nudge-modal *:before,
+.engagement-nudge-modal *:after,
+.engagement-nudge-modal-mock *,
+.engagement-nudge-modal-mock *:before,
+.engagement-nudge-modal-mock *:after {
+  box-sizing: border-box;
+}
+
+.engagement-modal > .rc-dialog > .rc-dialog-content {
+  background-color: transparent;
+}
+
+.rc-dialog.amplitude-engagement-modal-body {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.engagement-tooltip {
+  z-index: 2147483647 !important; /*make the tooltip the highest possible z index*/
+}
+
+/*** Hack: Hide this because it's less flexible (classnames can't be changes)
+    Instead we only show its children, by translating its children ***/
+.engagement-modal > .rc-dialog > .rc-dialog-content > .rc-dialog-header {
+  max-height: 0px !important;
+  padding: 0px !important;
+}
+
+.engagement-modal > .rc-dialog {
+  left: 0px;
+  transition: left 0.3s;
+}
+
+.engagement-modal > .rc-dialog > .rc-dialog-content > .rc-dialog-body {
+  position: relative !important;
+}
+
+/* TestMode inline engagement */
+.engagement-modal-inline.rc-dialog-wrap {
+  position: relative;
+  height: 100%;
+}
+
+[id^='engagement-toast-container'] {
+  inset: 16px;
+  @media (max-width: 400px) {
+    inset: 8px;
+  }
+}
+
+[id^='engagement-toast-responsive-inner-div'] {
+  @media (max-width: 400px) {
+    width: 100%;
+  }
+}
+
+[id^='engagement-container'] > div {
+  height: 100%;
+}
+
+#engagement-home > .rc-dialog-root {
+  height: 100%;
+}
+
+#engagement-wrapper .rc-header-guidance {
+  background: rgba(174, 177, 221, 1) !important;
+  filter: brightness(135%);
+  border-radius: 2px 2px 0px 0px !important;
+  border-bottom: 0px !important;
+  padding: 8px 30px 2px 30px !important;
+  margin: 0px 10px 0px 10px;
+  box-shadow: rgba(0, 0, 0, 0.15) 0px 3px 10px !important;
+  font-weight: 400;
+  text-align: center;
+}
+
+@keyframes fontbulger {
+  0% {
+    font-size: 10px;
+  }
+  30% {
+    font-size: 15px;
+  }
+  100% {
+    font-size: 12px;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: top left;
+  }
+  100% {
+    background-position: top right;
+  }
+}
+
+.engagement-category-collapse {
+  transform: scale(1, -1);
+  transition: 0.3s ease-in;
+  cursor: pointer;
+}
+
+.engagement-category-expand {
+  transition: 0.3s ease-in;
+  cursor: pointer;
+}
+
+/* Nudges - modal */
+
+.engagement-nudge-modal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2147483644 !important;
+}
+
+.engagement-nudge-modal-mock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 0;
+  transition: margin-right cubic-bezier(0.78, 0.14, 0.15, 0.86) 0.3s;
+  z-index: 2147483644 !important;
+}
+
+/* Nudges - media */
+
+.engagement-help-doc-title::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, transparent 66.67%, gray 93.08%);
+  content: '';
+}
+
+/* Recorder */
+#engagement-recorder-mask {
+  background: transparent;
+}
+</style><style>/*** Guidance banner styling and animation ***/
+@keyframes example {
+  from {
+    transform: translateY(0px);
+  }
+  to {
+    transform: translateY(-30px);
+  }
+}
+
+.rc-header-guidance {
+  animation: example 0.5s;
+  animation-fill-mode: forwards;
+}
+
+/*** engagement entry animation ***/
+/*** We can't do exit animation because rc-dialog makes display: none ***/
+@keyframes onEntry {
+  0% {
+    opacity: 0.3;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.engagement-opened {
+  animation: onEntry 0.1s;
+  animation-fill-mode: forwards;
+}
+
+@keyframes onSelect {
+  0% {
+    transform: translate3d(0px, 0px, 0px);
+  }
+  50% {
+    transform: translate3d(0px, 0px, -0.5px);
+  }
+  100% {
+    transform: translate3d(0px, 0px, 0px);
+  }
+}
+
+.engagement-selected {
+  animation: onSelect 0.4s;
+}
+
+@keyframes ScaleEntry {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.engagement-scale-entry-animation {
+  animation: ScaleEntry 0.3s;
+  animation-fill-mode: forwards;
+}
+
+@keyframes onEntry {
+  0% {
+    opacity: 0.3;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.engagement-shortcut-tooltip {
+  opacity: 0;
+  animation: tagEntry 0.2s;
+  animation-delay: 0.5s;
+  animation-fill-mode: forwards;
+}
+
+@keyframes tagExit {
+  from {
+    transform: scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+
+.engagement-shortcut-tooltip-remove {
+  animation: tagExit 0.2s;
+  animation-fill-mode: forwards;
+}
+
+.engagement-shortcut-tooltip,
+.engagement-shortcut-tooltip-remove {
+  z-index: 99999999;
+  position: absolute;
+  padding: 8px 12px;
+  background-color: rgba(0, 0, 0, 0.8);
+  font-family: proxima-nova, sans-serif;
+  color: rgba(255, 255, 255, 0.6);
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.engagement-shortcut-tooltip-tag {
+  margin-left: 10px;
+  padding: 2px 5px;
+  border-radius: 2px;
+  background-color: grey;
+}
+
+#engagement-launcher {
+  animation: 0.25s ease-out scaleIn;
+}
+
+@keyframes scaleIn {
+  0% {
+    transform: scale(0.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes growFromBottom {
+  0% {
+    transform: scale(1, 0.3);
+  }
+
+  100% {
+    transform: scale(1, 1);
+  }
+}
+</style><style>.rc-dialog {
+  position: relative;
+  width: auto;
+  margin: 10px;
+}
+.rc-dialog-wrap {
+  position: fixed;
+  overflow: auto;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1050;
+  -webkit-overflow-scrolling: touch;
+  outline: 0;
+}
+.rc-dialog-title {
+  margin: 0;
+  font-size: 14px;
+  line-height: 21px;
+  font-weight: bold;
+}
+.rc-dialog-content {
+  position: relative;
+  background-color: #ffffff;
+  border: none;
+  border-radius: 6px 6px;
+  background-clip: padding-box;
+}
+.rc-dialog-close {
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  font-size: 21px;
+  position: absolute;
+  right: 20px;
+  top: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: #000;
+  text-shadow: 0 1px 0 #fff;
+  filter: alpha(opacity=20);
+  opacity: 0.2;
+  text-decoration: none;
+}
+.rc-dialog-close:disabled {
+  pointer-events: none;
+}
+.rc-dialog-close-x:after {
+  content: '×';
+}
+.rc-dialog-close:hover {
+  opacity: 1;
+  filter: alpha(opacity=100);
+  text-decoration: none;
+}
+.rc-dialog-header {
+  padding: 13px 20px 14px 20px;
+  border-radius: 5px 5px 0 0;
+  background: #fff;
+  color: #666;
+  border-bottom: 1px solid #e9e9e9;
+}
+.rc-dialog-body {
+  padding: 20px;
+}
+.rc-dialog-footer {
+  border-top: 1px solid #e9e9e9;
+  padding: 10px 20px;
+  text-align: right;
+  border-radius: 0 0 5px 5px;
+}
+.rc-dialog-zoom-enter,
+.rc-dialog-zoom-appear {
+  opacity: 0;
+  animation-duration: 0.3s;
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(0.08, 0.82, 0.17, 1);
+  animation-play-state: paused;
+}
+.rc-dialog-zoom-leave {
+  animation-duration: 0.3s;
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(0.6, 0.04, 0.98, 0.34);
+  animation-play-state: paused;
+}
+.rc-dialog-zoom-enter.rc-dialog-zoom-enter-active,
+.rc-dialog-zoom-appear.rc-dialog-zoom-appear-active {
+  animation-name: rcDialogZoomIn;
+  animation-play-state: running;
+}
+.rc-dialog-zoom-leave.rc-dialog-zoom-leave-active {
+  animation-name: rcDialogZoomOut;
+  animation-play-state: running;
+}
+@keyframes rcDialogZoomIn {
+  0% {
+    opacity: 0;
+    transform: scale(0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1, 1);
+  }
+}
+@keyframes rcDialogZoomOut {
+  0% {
+    transform: scale(1, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0, 0);
+  }
+}
+@media (min-width: 768px) {
+  .rc-dialog {
+    width: 600px;
+    margin: 30px auto;
+  }
+}
+.rc-dialog-mask {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  bottom: 0;
+  background-color: #373737;
+  background-color: rgba(55, 55, 55, 0.6);
+  height: 100%;
+  filter: alpha(opacity=50);
+  z-index: 1050;
+}
+.rc-dialog-mask-hidden {
+  display: none;
+}
+.rc-dialog-fade-enter,
+.rc-dialog-fade-appear {
+  opacity: 0;
+  animation-duration: 0.3s;
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(0.55, 0, 0.55, 0.2);
+  animation-play-state: paused;
+}
+.rc-dialog-fade-leave {
+  animation-duration: 0.3s;
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(0.55, 0, 0.55, 0.2);
+  animation-play-state: paused;
+}
+.rc-dialog-fade-enter.rc-dialog-fade-enter-active,
+.rc-dialog-fade-appear.rc-dialog-fade-appear-active {
+  animation-name: rcDialogFadeIn;
+  animation-play-state: running;
+}
+.rc-dialog-fade-leave.rc-dialog-fade-leave-active {
+  animation-name: rcDialogFadeOut;
+  animation-play-state: running;
+}
+@keyframes rcDialogFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes rcDialogFadeOut {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+</style><style>/*
+ * Chrome for the hosted-survey renderer (SurveyRunner / StepView / SurveyEndState).
+ * Mirrors the classes in @gs/link-survey's index.css so the same components look identical
+ * whether they run in the standalone hosted app or the dashboard "hosted" preview.
+ *
+ * NOTE: this is a copy of the reusable subset of link-survey/src/index.css. If the two drift,
+ * hoist these rules into a single shared stylesheet both packages import. (POC scope: duplicated.)
+ */
+
+/* Full-bleed page layer. Sits inside the themed root so it can read theme vars; the page
+   background is the theme's secondary surface — a built-in offset of the card's primary
+   background (gray-on-white in light mode, the card lifts above it in dark). */
+.link-survey-page {
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: 2rem 0;
+  background: var(--background-secondary, #fafafa);
+}
+
+.link-survey-app {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 2rem;
+  font-family: var(--font-font-family, inherit);
+}
+
+/* Shared card chrome for every full-width state: the survey steps and the completion screen
+   all sit in the same card. */
+.survey-card {
+  background: var(--background-primary, #fff);
+  border-radius: 8px;
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.05),
+    0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+/* Centered terminal states (completion / dismissal). */
+.survey-card--centered {
+  padding: 2rem 1.5rem;
+  text-align: center;
+}
+
+.survey-end__icon {
+  display: block;
+  margin: 0 auto;
+}
+
+/* Dismissed end state: muted outline glyph, distinct from the accent-filled completion mark. */
+.survey-end__icon--dismissed {
+  color: var(--content-secondary, #707070);
+}
+
+.step-view {
+  padding: 1.5rem;
+}
+
+/* Title + markdown body grouped like the nudge's title block: a tight 2px between them, with
+   the group separated from the inputs by the theme's standardized gap. */
+.step-view__header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: var(--layout-gap);
+}
+
+.step-view__title {
+  margin: 0;
+  font-size: 1.125rem;
+  /* Match the themed body text below it; without this the title inherits body's static black
+     and goes unreadable on a dark themed background. */
+  color: var(--content-primary, #1a1a1a);
+}
+
+.step-view__blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.step-view__nav {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Counter sits on the left; the button group is pushed to the right (mirrors the SDK's classic
+   footer layout) and stays right-aligned even when no counter shows. */
+.step-view__step-counter {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #888;
+}
+
+/* Mirrors the SDK's classic action bar: the button group fills the width left of the counter
+   (flex: 1) and right-aligns its buttons. */
+.step-view__nav-buttons {
+  display: flex;
+  gap: 0.75rem;
+  flex: 1;
+  justify-content: flex-end;
+}
+</style></head>
+<body>
+
+<div class="stage" id="stage" style="transform: scale(0.58);">
+  <div class="stage-label">FLO HEALTH — AMPLITUDE INSTRUMENTED DEMO (mobile)</div>
+
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="statusbar"><span id="clock">12:31</span><span>●●●●  Wi‑Fi  100%</span></div>
+    <!-- Always-visible home gesture bar (works on every screen, even splash/signup/profile
+         where the tab bar below is hidden) -->
+    <div class="home-indicator" onclick="go(&#39;home&#39;)" title="Home"></div>
+
+    <!-- SPLASH -->
+    <div class="screen active" id="screen-splash">
+      <div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">
+        <div class="logo">flo<span class="dot">.</span></div>
+        <p class="subtitle" style="margin-top:10px;">Track your cycle. Understand your body.<br>Get insights made for you.</p>
+        <button class="btn btn-primary" style="margin-top:24px;" onclick="go(&#39;signup&#39;)">Get Started</button>
+        <button class="btn btn-ghost" onclick="go(&#39;signup&#39;)">I already have an account</button>
+      </div>
+    </div>
+
+    <!-- SIGN UP -->
+    <div class="screen" id="screen-signup">
+      <h1 class="title">Create your account</h1>
+      <p class="subtitle">Takes less than a minute.</p>
+      <div class="field"><label>EMAIL</label><input type="email" id="su-email" placeholder="you@example.com" value="demo.user@flo.health"></div>
+      <div class="field"><label>PASSWORD</label><input type="password" id="su-pass" placeholder="••••••••" value="••••••••"></div>
+      <button class="btn btn-primary" onclick="handleSignup()">Sign Up</button>
+    </div>
+
+    <!-- PROFILE SETUP -->
+    <div class="screen" id="screen-profile">
+      <h1 class="title">Set up your health profile</h1>
+      <p class="subtitle">The more you share, the sharper your insights.</p>
+      <div class="card">
+        <div class="field"><label>DATE OF BIRTH</label><input type="text" value="03 / 14 / 1994" readonly=""></div>
+        <div class="field"><label>AVERAGE CYCLE LENGTH</label><input type="text" value="28 days" readonly=""></div>
+        <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:8px;font-weight:600;">WHAT DO YOU WANT TO TRACK?</label>
+        <span class="chip selected" onclick="toggleChip(this)">Period</span>
+        <span class="chip selected" onclick="toggleChip(this)">Symptoms</span>
+        <span class="chip" onclick="toggleChip(this)">Mood</span>
+        <span class="chip" onclick="toggleChip(this)">Fertility</span>
+        <span class="chip" onclick="toggleChip(this)">Sleep</span>
+      </div>
+      <button class="btn btn-primary" onclick="handleProfile(true)">Finish Setup</button>
+      <button class="btn btn-ghost" onclick="handleProfile(false)">Skip for now</button>
+    </div>
+
+    <!-- HOME / TODAY -->
+    <div class="screen" id="screen-home">
+      <h1 class="title" style="font-size:22px;">Today</h1>
+      <p class="subtitle" style="margin-bottom:14px;">Thursday, day 14 of your cycle</p>
+      <div class="card" style="text-align:center;">
+        <p style="margin:0 0 12px;color:var(--muted);font-size:13px;">Have you logged today?</p>
+        <button class="btn btn-pink" onclick="handleLogCycle()">Log my cycle</button>
+      </div>
+      <div class="banner" onclick="go(&#39;plans&#39;)">
+        <div class="tag">LIMITED OFFER</div>
+        <div class="msg">Unlock Flo Premium — start your free trial →</div>
+      </div>
+    </div>
+
+    <!-- INSIGHT -->
+    <div class="screen" id="screen-insight">
+      <h1 class="title" style="font-size:22px;">Your Insight</h1>
+      <div class="insight-card">
+        <div class="num">6 days</div>
+        <div class="lbl">until your predicted next period</div>
+      </div>
+      <div class="card">
+        <p style="margin:0;font-size:13px;color:var(--ink);line-height:1.5;">Your logged symptoms suggest your energy levels typically dip 2 days before your period starts. Consider lighter workouts this week.</p>
+      </div>
+      <button class="btn btn-outline" onclick="handleContentViewed()">Read more on energy &amp; cycles</button>
+    </div>
+
+    <!-- COMMUNITY / CONTENT -->
+    <div class="screen" id="screen-content">
+      <h1 class="title" style="font-size:22px;">Explore</h1>
+      <div class="article" onclick="trackArticle()">
+        <div class="thumb"></div>
+        <div><div class="headline">Why energy dips before your period</div><div class="meta">4 min read · Cycle Health</div></div>
+      </div>
+      <div class="article" onclick="trackArticle()">
+        <div class="thumb"></div>
+        <div><div class="headline">Community: What helped your cramps?</div><div class="meta">128 replies</div></div>
+      </div>
+      <div class="article" onclick="trackArticle()">
+        <div class="thumb"></div>
+        <div><div class="headline">Understanding your fertile window</div><div class="meta">6 min read · Fertility</div></div>
+      </div>
+    </div>
+
+    <!-- PLANS / TRIAL -->
+    <div class="screen" id="screen-plans">
+      <h1 class="title" style="font-size:22px;">Flo Premium</h1>
+      <p class="subtitle">Personalized insights, unlimited history, and expert content.</p>
+      <div class="plan highlight">
+        <div><div class="name">2‑Week Free Trial</div><div class="price">then $49.99/year</div></div>
+        <div class="chip selected">Best value</div>
+      </div>
+      <div class="plan"><div><div class="name">Yearly</div><div class="price">$49.99/year</div></div></div>
+      <div class="plan"><div><div class="name">Monthly</div><div class="price">$9.99/month</div></div></div>
+      <button class="btn btn-primary" onclick="handleTrialStart()">Start Free Trial</button>
+      <button class="btn btn-ghost" onclick="go(&#39;home&#39;)">Not now</button>
+    </div>
+
+    <!-- NAV -->
+    <div class="navbar" id="navbar">
+      <div class="navitem active" data-screen="home" onclick="go(&#39;home&#39;)"><div class="navdot"></div>Today</div>
+      <div class="navitem" data-screen="insight" onclick="go(&#39;insight&#39;)"><div class="navdot"></div>Insights</div>
+      <div class="navitem" data-screen="content" onclick="go(&#39;content&#39;)"><div class="navdot"></div>Explore</div>
+      <div class="navitem" data-screen="plans" onclick="go(&#39;plans&#39;)"><div class="navdot"></div>Premium</div>
+    </div>
+
+    <!-- OFFER MODAL -->
+    <div class="modal-backdrop" id="offer-modal">
+      <div class="modal">
+        <div class="badge">TRIAL STARTED</div>
+        <h1 class="title" style="font-size:20px;">One more thing…</h1>
+        <p class="subtitle">Lock in <b>20% off</b> the yearly plan today — your discount disappears once the trial ends.</p>
+        <button class="btn btn-pink" onclick="handleOffer(true)">Yes, upgrade &amp; save 20%</button>
+        <button class="btn btn-ghost" onclick="handleOffer(false)">No thanks, continue trial</button>
+      </div>
+    </div>
+
+    <!-- SUBSCRIBED CONFIRMATION -->
+    <div class="modal-backdrop" id="sub-modal">
+      <div class="modal" style="text-align:center;">
+        <div class="badge" style="background:var(--teal);">SUBSCRIBED</div>
+        <h1 class="title" style="font-size:20px;">You're on the Yearly plan 🎉</h1>
+        <p class="subtitle">Welcome to Flo Premium — enjoy your full year of insights.</p>
+        <button class="btn btn-primary" onclick="closeSubModal()">Continue</button>
+      </div>
+    </div>
+
+    <!-- PAYMENT ERROR — the "friction" story: an Error Message Viewed event, plus a real
+         Retry button (rage-click target) and a real dead link (dead-click target) so
+         Amplitude's native frustration-interaction autocapture has genuine DOM elements to
+         key off, instead of us hand-rolling fake Rage Click / Dead Click custom events. -->
+    <div class="modal-backdrop" id="payment-error-modal">
+      <div class="modal" style="text-align:center;">
+        <div class="badge" style="background:#d64545;">PAYMENT FAILED</div>
+        <h1 class="title" style="font-size:20px;">We couldn't process your card</h1>
+        <p class="subtitle" id="payment-error-msg">Your bank declined the charge. Check your card details and try again.</p>
+        <button class="btn btn-pink" id="payment-retry-btn" onclick="handlePaymentRetry()">Try Again</button>
+        <!-- Intentionally non-functional: no track(), no navigation, no DOM change on click —
+             a genuine dead-click target, not a simulated one. -->
+        <button class="btn btn-ghost" id="payment-dead-el" style="opacity:.6;" onclick="return false;">Need help? Contact support</button>
+        <button class="btn btn-ghost" onclick="closePaymentErrorModal()">Cancel</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- DEMO DIRECTOR PANEL — presenter-only controls, not part of the simulated customer app -->
+  <div class="demo-controls" id="demo-controls">
+    <div class="demo-controls-label">Demo director</div>
+    <div class="demo-row">
+      <span class="demo-q">Simulate a payment error on checkout?</span>
+      <button class="toggle-btn" id="err-no" onclick="setPaymentErrorSim(false)">No</button>
+      <button class="toggle-btn" id="err-yes" onclick="setPaymentErrorSim(true)">Yes</button>
+    </div>
+    <div class="demo-row">
+      <button class="btn-sim rage" onclick="simulateRageClick()">😤 Simulate Rage Click</button>
+      <button class="btn-sim dead" onclick="simulateDeadClick()">💤 Simulate Dead Click</button>
+    </div>
+  </div>
+
+  <button class="home-fab" onclick="go(&#39;home&#39;)" title="Back to the main screen from anywhere">⌂ Home</button>
+
+  <div class="console" id="console">
+    <div class="row">Waiting for Amplitude SDKs to initialize…</div>
+  <div class="row"><b>[analytics-browser]</b> initialized · session replay + guides &amp; surveys attached · device_os=iOS</div><div class="row"><b>[experiment-js-client]</b> started · flags ready</div></div>
+</div>
+
+<!--
+=====================================================================================
+AMPLITUDE SDK INTEGRATION — Flo Health demo (mobile-styled web app)
+Init order matters. Both Session Replay and Guides & Surveys are "add-before-init"
+plugins: they auto-boot off of amplitude.init() itself, so BOTH must be registered
+via amplitude.add(...) before init() is called — neither has (or should get) a
+separate .init()/.boot() call of its own.
+  1) session replay plugin             -> amplitude.add(sessionReplay.plugin(...)) FIRST, so the
+                                           plugin is wired in before the SDK's session/deviceId
+                                           handshake happens (adding it after init causes a
+                                           deviceId mismatch between analytics events and replays)
+  2) engagement-browser (Guides & Surveys) -> amplitude.add(window.engagement.plugin()) — also
+                                           BEFORE init(), grouped with session replay above. Per
+                                           Amplitude's docs: "The plugin automatically calls boot(),
+                                           so you should not call init() or boot() manually."
+  3) @amplitude/analytics-browser      -> amplitude.init(...) runs third, against the same instance,
+                                           after both plugins above are already registered
+  4) @amplitude/experiment-js-client   -> Experiment, initialized AFTER amplitude.init(...) has run,
+                                           wired to the same Amplitude instance
+API key is intentionally hardcoded per this project's demo-data convention (matches the
+same key used by flo_health_data_gen.py so live UI events land in the same project/user
+graph as the bulk-generated historical dataset).
+=====================================================================================
+-->
+
+<script>
+const API_KEY = "d3a4ce1768bff5b2101e5b70da3b5c7d";
+const DEVICE_OS = Math.random() < 0.55 ? "iOS" : "Android"; // mobile-only demo, matches data generator
+let experimentClient = null;
+let sessionLog = [];
+
+function logLine(text){
+  const el = document.getElementById('console');
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = text;
+  el.appendChild(row);
+  el.scrollTop = el.scrollHeight;
+}
+
+// ---- 1) Analytics-browser + Session Replay + Guides & Surveys (loaded via cdn.amplitude.com/script
+//         loaders, which bundle analytics-browser and expose window.amplitude, window.sessionReplay,
+//         and window.engagement) ----
+// IMPORTANT — plugin registration order: both Session Replay AND Guides & Surveys (engagement-browser)
+// are "add-before-init" plugins — each MUST be added to the amplitude instance with amplitude.add(...)
+// BEFORE amplitude.init(...) is called, per Amplitude's own setup docs. Adding either one after init
+// (as this file previously did for both, at different points) lets the SDK establish its session/device
+// ID handshake without the plugin wired in yet. For Session Replay that produces the "device ID in your
+// analytics event does not match the device ID in the Session Replay ID" validation error. For Guides &
+// Surveys it simply means the plugin never boots correctly, since the plugin auto-calls boot() off of
+// amplitude.init() itself — there is no separate engagement.init()/boot() to call manually. Fixed by
+// registering both plugins below, then calling init() once.
+try {
+  if (window.sessionReplay) {
+    window.amplitude.add(window.sessionReplay.plugin({
+      sampleRate: 1,
+      // Health-data privacy requirement (from discovery notes): mask all text inputs and
+      // block sensitive elements by default rather than relying on allow-listing.
+      privacyConfig: { blockSelector: ['input', '.card'] },
+    }));
+  }
+
+  if (window.engagement) {
+    window.amplitude.add(window.engagement.plugin());
+  }
+
+  window.amplitude.init(API_KEY, undefined, {
+    // elementInteractions stays off (funnel events are tracked explicitly below, and we don't
+    // want generic "[Amplitude] Element Clicked" noise on every button). frustrationInteractions
+    // is a separate autocapture switch — enabling it turns on Amplitude's native Rage Click
+    // (4+ clicks on the same element within 1s) and Dead Click (click on an interactive element
+    // with no resulting navigation/DOM change) detection, per Amplitude's docs.
+    autocapture: { elementInteractions: false, frustrationInteractions: true },
+    defaultTracking: { sessions: true, pageViews: false, formInteractions: false, fileDownloads: false },
+  });
+
+  window.amplitude.setUserProperties?.(new window.amplitude.Identify()
+    .set('device_os', DEVICE_OS)
+    .set('country', 'United States')
+    .set('city', 'New York'));
+
+  logLine('<b>[analytics-browser]</b> initialized · session replay + guides &amp; surveys attached · device_os=' + DEVICE_OS);
+} catch (e) {
+  logLine('<b>[analytics-browser]</b> init error — ' + e.message);
+}
+
+// ---- 2) Experiment (@amplitude/experiment-js-client) ----
+try {
+  if (window.Experiment) {
+    experimentClient = window.Experiment.initializeWithAmplitudeAnalytics(API_KEY);
+    experimentClient.start().then(() => {
+      logLine('<b>[experiment-js-client]</b> started · flags ready');
+    });
+  } else {
+    logLine('<b>[experiment-js-client]</b> script tag present — client not yet exposed on window');
+  }
+} catch (e) {
+  logLine('<b>[experiment-js-client]</b> init error — ' + e.message);
+}
+
+// ---- Event tracking helpers ----
+function track(eventType, props){
+  const eventProps = Object.assign({ device_os: DEVICE_OS, country: 'United States', city: 'New York', source: 'app_ui' }, props || {});
+  try {
+    window.amplitude.track(eventType, eventProps);
+  } catch(e){ /* SDK not ready — no-op for demo purposes */ }
+  logLine('<b>track()</b> ' + eventType + ' <span style="color:#9aa0ac">' + JSON.stringify(eventProps) + '</span>');
+}
+
+// ---- Screen navigation ----
+let currentScreen = 'splash';
+function go(name){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.querySelectorAll('.navitem').forEach(n => n.classList.toggle('active', n.dataset.screen === name));
+  document.getElementById('navbar').style.display = ['splash','signup','profile'].includes(name) ? 'none' : 'flex';
+  currentScreen = name;
+  if (name === 'insight') track('Insight Viewed');
+}
+
+function toggleChip(el){ el.classList.toggle('selected'); }
+
+let profileCompleteness = null;
+
+function handleSignup(){
+  // Identify the user at the moment they sign up — mirrors the backend generator's
+  // identity lifecycle (anonymous device-only browsing, then merged into a real user_id
+  // on Sign Up Completed). Without this call every click-through of the live demo stays
+  // permanently anonymous in Amplitude, which is why "User Profiles" only ever shows
+  // unidentified sessions no matter how many times the funnel is run.
+  const demoUserId = 'flo_demo_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+  try {
+    window.amplitude.setUserId(demoUserId);
+  } catch (e) { /* SDK not ready — no-op for demo purposes */ }
+  track('Sign Up Completed');
+  go('profile');
+}
+
+function handleProfile(finished){
+  const selectedChips = document.querySelectorAll('#screen-profile .chip.selected').length;
+  profileCompleteness = finished && selectedChips >= 2 ? 'full' : 'partial';
+  track('Profile Setup Completed', { completeness: profileCompleteness });
+  go('home');
+}
+
+let hasLoggedFirst = false;
+function handleLogCycle(){
+  track('Cycle Logged', { log_type: hasLoggedFirst ? 'return_log' : 'first_log' });
+  hasLoggedFirst = true;
+  go('insight');
+}
+
+let contentEngaged = false;
+function handleContentViewed(){
+  contentEngaged = true;
+  track('Content Viewed', { context: 'post_insight' });
+  go('content');
+}
+function trackArticle(){
+  if (!contentEngaged) { contentEngaged = true; track('Content Viewed', { context: 'return_session' }); }
+}
+
+function handleTrialStart(){
+  document.getElementById('offer-modal').classList.add('active');
+}
+
+function handleOffer(accepted){
+  document.getElementById('offer-modal').classList.remove('active');
+  track('Trial Started', { offer_accepted: accepted });
+  if (accepted) {
+    setTimeout(() => {
+      // Story branch: "payment error -> frustration -> recovery" — one logical checkout step
+      // instead of always succeeding. Toggle lives in the demo director panel.
+      if (simulatePaymentError) {
+        track('Payment Failed', { reason: 'card_declined' });
+        track('Error Message Viewed', { message: 'card_declined', screen: 'payment_error_modal' });
+        document.getElementById('payment-error-modal').classList.add('active');
+      } else {
+        track('Subscription Started', { offer_accepted: true });
+        document.getElementById('sub-modal').classList.add('active');
+      }
+    }, 400);
+  } else {
+    go('home');
+  }
+}
+function closeSubModal(){
+  document.getElementById('sub-modal').classList.remove('active');
+  go('home');
+}
+
+// ---- Payment error / retry ----
+function handlePaymentRetry(){
+  track('Payment Retry Clicked');
+  if (simulatePaymentError) {
+    // Deliberately left declined + modal stays open: repeated real clicks on this same
+    // button are exactly what Amplitude's Rage Click detector is built to catch.
+    track('Payment Failed', { reason: 'card_declined' });
+    track('Error Message Viewed', { message: 'card_declined', screen: 'payment_error_modal' });
+  } else {
+    document.getElementById('payment-error-modal').classList.remove('active');
+    track('Subscription Started', { offer_accepted: true, recovered_from_error: true });
+    document.getElementById('sub-modal').classList.add('active');
+  }
+}
+function closePaymentErrorModal(){
+  document.getElementById('payment-error-modal').classList.remove('active');
+  go('plans');
+}
+
+// ---- Demo director controls (presenter-only, not simulated end-user behavior) ----
+let simulatePaymentError = false;
+function setPaymentErrorSim(shouldError){
+  simulatePaymentError = shouldError;
+  document.getElementById('err-yes').classList.toggle('active', shouldError);
+  document.getElementById('err-no').classList.toggle('active', !shouldError);
+  logLine('<b>[demo director]</b> payment error simulation: ' + (shouldError ? 'ON' : 'OFF'));
+}
+
+function simulateRageClick(){
+  // Fires 5 real click events on the same on-screen button ~110ms apart (≈550ms total),
+  // satisfying Amplitude's Rage Click definition (4+ clicks on the same element within 50px,
+  // in under a second) — using a genuine DOM target rather than a fabricated custom event.
+  const errorModalOpen = document.getElementById('payment-error-modal').classList.contains('active');
+  const target = errorModalOpen
+    ? document.getElementById('payment-retry-btn')
+    : document.querySelector('.screen.active .btn-primary, .screen.active .btn-pink');
+  if (!target) { logLine('<b>[demo director]</b> rage click — no clickable target on this screen'); return; }
+  logLine('<b>[demo director]</b> simulating rage click on "' + target.textContent.trim() + '"');
+  let i = 0;
+  const burst = setInterval(() => {
+    target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    i++;
+    if (i >= 5) clearInterval(burst);
+  }, 110);
+}
+
+function simulateDeadClick(){
+  // Clicks the "Contact support" ghost button inside the payment error modal, which has no
+  // track() call, no navigation, and no DOM mutation — a genuine Dead Click target per
+  // Amplitude's definition (click on an interactive element with no resulting change).
+  const modal = document.getElementById('payment-error-modal');
+  if (!modal.classList.contains('active')) {
+    logLine('<b>[demo director]</b> opening payment error modal to host the dead-click target');
+    modal.classList.add('active');
+  }
+  const deadEl = document.getElementById('payment-dead-el');
+  logLine('<b>[demo director]</b> simulating dead click on "' + deadEl.textContent.trim() + '"');
+  deadEl.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+}
+
+// live clock in the mock status bar
+function tickClock(){
+  const d = new Date();
+  let h = d.getHours() % 12; if (h===0) h = 12;
+  const m = d.getMinutes().toString().padStart(2,'0');
+  document.getElementById('clock').textContent = h + ':' + m;
+}
+tickClock(); setInterval(tickClock, 30000);
+
+// ---- Scale the whole phone stage to fit short viewports ----
+// Fixes: "cannot see the above part of the phone shape" — previously the phone was
+// fixed at 812px tall and centered with no scroll, so on any window shorter than the
+// phone+label+console the notch/status bar simply rendered above the visible viewport
+// with no way to scroll up to it. Now we measure the stage at natural size, shrink it
+// (transform-origin: top center) to fit the available height, and still allow the page
+// to scroll as a fallback so nothing is ever unreachable.
+function fitToViewport(){
+  const stage = document.getElementById('stage');
+  stage.style.transform = 'scale(1)';
+  const naturalHeight = stage.getBoundingClientRect().height;
+  const availableHeight = window.innerHeight - 16;
+  let scale = Math.min(1, availableHeight / naturalHeight);
+  scale = Math.max(scale, 0.55); // below this, rely on page scroll instead of shrinking further
+  stage.style.transform = 'scale(' + scale.toFixed(3) + ')';
+}
+window.addEventListener('resize', fitToViewport);
+window.addEventListener('orientationchange', fitToViewport);
+fitToViewport();
+</script>
+
+
+<div id="engagement-wrapper" data-engagement="1"><div data-engagement-toplevel-styles="" hidden=""></div><div id="engagement-container" data-engagement="1" data-engagement-instance="$default"><div class="engagement-widget-ce80a7eb65-0" style="display: contents;"><div class="engagement-widget-ce80a7eb65-1" style="display: contents;"><div class="engagement-widget-ce80a7eb65-1" id="engagement-theme-root" dir="ltr"><div><div id="engagement-nudges-rc-tooltip-container"></div></div><div id="engagement-nudge-container" style="position: relative;"><div id="engagement-toast-container" style="position: fixed; pointer-events: none;"></div></div><div id="engagement-tooltip-container-portal"></div><div id="engagement-nudges-banner-sticky-container" style="width: 100%; top: 0px; left: 0px; position: fixed; pointer-events: none; height: 100%;"></div><div id="engagement-nudges-banner-inline-container-top" style="width: 100%; position: absolute; top: 0px; left: 0px; pointer-events: none;"></div><div id="engagement-nudges-banner-inline-container-bottom" style="width: 100%; position: relative; pointer-events: none;"></div></div></div></div></div></div></body></html>
